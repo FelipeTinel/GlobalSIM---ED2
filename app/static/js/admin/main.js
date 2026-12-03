@@ -6,6 +6,7 @@ import { renderDetails } from './details.js';
 import { bindForm, fillForm, readForm, resetForm } from './form.js';
 import { bindInstrumentationSearch, renderInstrumentation, renderSearchFeedback } from './instrumentation.js';
 import { initAdminClients } from './clients.js';
+import { initAdminConnections, refreshAdminConnectionsTab } from './connection.js';
 
 const handlers = {
     onSelect: selectCountry,
@@ -145,21 +146,23 @@ async function handleSubmit() {
 function setupAdminTabs() {
     const tabCountries = document.getElementById('tab-admin-countries');
     const tabClients = document.getElementById('tab-admin-clients');
+    const tabConnections = document.getElementById('tab-admin-connections');
     const secCountries = document.getElementById('section-admin-countries');
     const secClients = document.getElementById('section-admin-clients');
+    const secConnections = document.getElementById('section-admin-connections');
 
-    tabCountries?.addEventListener('click', () => {
-        tabCountries.classList.add('active');
-        tabClients?.classList.remove('active');
-        secCountries?.removeAttribute('hidden');
-        secClients?.setAttribute('hidden', '');
-    });
+    const activate = (activeTab, activeSec) => {
+        [tabCountries, tabClients, tabConnections].forEach((t) => t?.classList.remove('active'));
+        [secCountries, secClients, secConnections].forEach((s) => s?.setAttribute('hidden', ''));
+        activeTab?.classList.add('active');
+        activeSec?.removeAttribute('hidden');
+    };
 
-    tabClients?.addEventListener('click', () => {
-        tabClients.classList.add('active');
-        tabCountries?.classList.remove('active');
-        secClients?.removeAttribute('hidden');
-        secCountries?.setAttribute('hidden', '');
+    tabCountries?.addEventListener('click', () => activate(tabCountries, secCountries));
+    tabClients?.addEventListener('click', () => activate(tabClients, secClients));
+    tabConnections?.addEventListener('click', () => {
+        activate(tabConnections, secConnections);
+        refreshAdminConnectionsTab();
     });
 }
 
@@ -171,5 +174,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     bindInstrumentationSearch(handleSimulateSearch);
     await loadCountries();
     await initAdminClients();
+    await initAdminConnections();
 });
 

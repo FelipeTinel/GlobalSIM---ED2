@@ -27,6 +27,9 @@
         <button type="button" class="admin-tab-btn" id="tab-admin-clients">
             <i class="bi bi-people-fill"></i> Gerenciar Clientes
         </button>
+        <button type="button" class="admin-tab-btn" id="tab-admin-connections">
+            <i class="bi bi-share-fill"></i> Gerenciar Conexões (Grafos)
+        </button>
     </nav>
 
     <main class="admin-layout" id="section-admin-countries">
@@ -436,6 +439,99 @@
                     <div id="btree-country-chips-list" class="btree-chips-list"></div>
                 </div>
             </div>
+        </section>
+    </main>
+
+    <!-- Seção de Gerenciamento de Conexões e Grafos -->
+    <main class="admin-layout" id="section-admin-connections" hidden>
+        <section class="card">
+            <h2 class="section-title">
+                <i class="bi bi-plus-circle-fill"></i> Cadastrar Conexão (Aresta)
+            </h2>
+            <form id="admin-connection-form">
+                <div class="form-group">
+                    <label for="admin-conn-source" class="form-label">País de Origem:</label>
+                    <select id="admin-conn-source" class="form-select" required>
+                        <option value="">Selecione a origem...</option>
+                        {% if countries %}
+                            {% for c in countries %}
+                                <option value="{{ c.code | upper }}">{{ c.country }} ({{ c.code | upper }})</option>
+                            {% endfor %}
+                        {% endif %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="admin-conn-target" class="form-label">País de Destino:</label>
+                    <select id="admin-conn-target" class="form-select" required>
+                        <option value="">Selecione o destino...</option>
+                        {% if countries %}
+                            {% for c in countries %}
+                                <option value="{{ c.code | upper }}">{{ c.country }} ({{ c.code | upper }})</option>
+                            {% endfor %}
+                        {% endif %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="admin-conn-latency" class="form-label">Latência (ms):</label>
+                    <input type="number" step="0.1" min="0.1" id="admin-conn-latency" class="form-input" placeholder="Ex: 120" required />
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">Adicionar Conexão</button>
+                </div>
+            </form>
+            <div id="admin-conn-feedback" class="feedback-msg info" hidden></div>
+        </section>
+
+        <div class="right-col">
+            <section class="card">
+                <h2 class="section-title">
+                    Conexões no Grafo <span class="badge" id="admin-connections-count">0</span>
+                </h2>
+                <ul id="admin-connections-list" class="admin-clients-scroll-list">
+                    <li class="placeholder">Carregando conexões...</li>
+                </ul>
+            </section>
+
+            <section class="card">
+                <h2 class="section-title">
+                    <i class="bi bi-diagram-3-fill"></i> Consultar Rotas (Dijkstra / BFS / DFS)
+                </h2>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="admin-query-source" class="form-label">Origem:</label>
+                        <select id="admin-query-source" class="form-select">
+                            <option value="">Selecione...</option>
+                            {% if countries %}
+                                {% for c in countries %}
+                                    <option value="{{ c.code | upper }}">{{ c.country }} ({{ c.code | upper }})</option>
+                                {% endfor %}
+                            {% endif %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="admin-query-target" class="form-label">Destino:</label>
+                        <select id="admin-query-target" class="form-select">
+                            <option value="">Selecione...</option>
+                            {% if countries %}
+                                {% for c in countries %}
+                                    <option value="{{ c.code | upper }}">{{ c.country }} ({{ c.code | upper }})</option>
+                                {% endfor %}
+                            {% endif %}
+                        </select>
+                    </div>
+                </div>
+                <div class="form-actions" style="flex-wrap: wrap;">
+                    <button type="button" class="btn-primary" id="btn-admin-dijkstra">Menor Latência (Dijkstra)</button>
+                    <button type="button" class="btn-secondary" id="btn-admin-bfs">Menos Saltos (BFS)</button>
+                    <button type="button" class="btn-secondary" id="btn-admin-dfs">Verificar Conexão (DFS)</button>
+                </div>
+                <div id="admin-conn-query-result" class="feedback-msg info" hidden style="margin-top: 12px;"></div>
+            </section>
+        </div>
+
+        <section class="card map-card">
+            <h2 class="section-title"><i class="bi bi-globe2"></i> Mapa de Conexões e Latências (Grafo)</h2>
+            <div id="admin-connections-map" style="height: 420px; border-radius: 8px;"></div>
         </section>
     </main>
 

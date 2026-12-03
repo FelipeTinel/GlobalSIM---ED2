@@ -686,4 +686,10 @@ h1 {
     color: #c084fc;
 }
 
+.graph-actions-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
 
