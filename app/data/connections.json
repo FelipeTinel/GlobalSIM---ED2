@@ -1,0 +1,74 @@
+[
+    {
+        "id": 1,
+        "source": "ES",
+        "target": "CR",
+        "latency": 70.9
+    },
+    {
+        "id": 2,
+        "source": "CR",
+        "target": "JP",
+        "latency": 194.3
+    },
+    {
+        "id": 3,
+        "source": "ES",
+        "target": "BR",
+        "latency": 178.9
+    },
+    {
+        "id": 4,
+        "source": "CR",
+        "target": "IT",
+        "latency": 89.2
+    },
+    {
+        "id": 5,
+        "source": "PT",
+        "target": "KR",
+        "latency": 269.4
+    },
+    {
+        "id": 6,
+        "source": "JP",
+        "target": "KR",
+        "latency": 198.3
+    },
+    {
+        "id": 7,
+        "source": "ES",
+        "target": "JP",
+        "latency": 25.5
+    },
+    {
+        "id": 8,
+        "source": "US",
+        "target": "CR",
+        "latency": 235.1
+    },
+    {
+        "id": 9,
+        "source": "BR",
+        "target": "KR",
+        "latency": 177.8
+    },
+    {
+        "id": 10,
+        "source": "ES",
+        "target": "IT",
+        "latency": 208.2
+    },
+    {
+        "id": 11,
+        "source": "IT",
+        "target": "JP",
+        "latency": 25.3
+    },
+    {
+        "id": 12,
+        "source": "PT",
+        "target": "BR",
+        "latency": 31.2
+    }
+]
