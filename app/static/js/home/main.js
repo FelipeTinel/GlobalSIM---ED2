@@ -8,6 +8,12 @@ import { initMap, renderMarkers, focusCountry } from './map.js';
 import { renderList, markActive } from './list.js';
 import { renderCoverageAvailable, renderCoverageUnavailable, renderPlaceholder, renderConnectivityResult } from './details.js';
 import { checkSession, register } from '../session/auth.js';
+import {
+    initHomeConnections,
+    activateHomeGraphTab,
+    clearGraphOverlay,
+    handleMapSelectionForGraph,
+} from './connection.js';
 
 export function findCountryKey(code) {
     if (!code) return null;
@@ -65,6 +71,9 @@ export async function checkCoverageByCode(rawCode) {
 }
 
 export async function selectCountry(countryId) {
+    if (handleMapSelectionForGraph(countryId)) {
+        return;
+    }
     const connCountryInput = document.getElementById('conn-country-code');
     if (connCountryInput) {
         connCountryInput.value = countryId.toUpperCase();
@@ -111,13 +120,16 @@ export async function initHome() {
 
     initAccountModal();
     initConnectivityFeature();
+    initHomeConnections();
 }
 
 function initConnectivityFeature() {
     const tabCountries = document.getElementById('tab-home-countries');
     const tabConnectivity = document.getElementById('tab-home-connectivity');
+    const tabConnections = document.getElementById('tab-home-connections');
     const secCountries = document.getElementById('sidebar-section-countries');
     const secConnectivity = document.getElementById('sidebar-section-connectivity');
+    const secConnections = document.getElementById('sidebar-section-connections');
 
     const form = document.getElementById('connectivity-form');
     const inputClient = document.getElementById('conn-client-id');
@@ -125,19 +137,27 @@ function initConnectivityFeature() {
     const btnQuickId = document.getElementById('btn-use-logged-user');
     const quickIdSpan = document.getElementById('quick-fill-id');
 
+    const setActiveTab = (activeBtn, activeSec) => {
+        [tabCountries, tabConnectivity, tabConnections].forEach((b) => b?.classList.remove('active'));
+        [secCountries, secConnectivity, secConnections].forEach((s) => s?.setAttribute('hidden', ''));
+        activeBtn?.classList.add('active');
+        activeSec?.removeAttribute('hidden');
+    };
+
     // Alternador de abas da Sidebar
     tabCountries?.addEventListener('click', () => {
-        tabCountries.classList.add('active');
-        tabConnectivity?.classList.remove('active');
-        secCountries?.removeAttribute('hidden');
-        secConnectivity?.setAttribute('hidden', '');
+        setActiveTab(tabCountries, secCountries);
+        clearGraphOverlay();
     });
 
     tabConnectivity?.addEventListener('click', () => {
-        tabConnectivity.classList.add('active');
-        tabCountries?.classList.remove('active');
-        secConnectivity?.removeAttribute('hidden');
-        secCountries?.setAttribute('hidden', '');
+        setActiveTab(tabConnectivity, secConnectivity);
+        clearGraphOverlay();
+    });
+
+    tabConnections?.addEventListener('click', () => {
+        setActiveTab(tabConnections, secConnections);
+        activateHomeGraphTab();
     });
 
     // Auto-preenchimento com usuário da sessão
