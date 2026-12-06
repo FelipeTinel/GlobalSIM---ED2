@@ -127,7 +127,7 @@ def test_connection_routes_and_post_delete(tmp_path, monkeypatch):
     # Admin renderiza card de instrumentação do grafo
     res_admin = client.get("/admin/")
     assert res_admin.status_code == 200
-    assert "Instrumentação do Grafo (igraph)" in res_admin.get_data(as_text=True)
+    assert "Instrumentação do Grafo" in res_admin.get_data(as_text=True)
 
     # POST remove conexão (conforme regra geral do trabalho)
     res_del = client.post("/api/connections/1/delete")

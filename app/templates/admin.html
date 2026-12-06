@@ -28,7 +28,7 @@
             <i class="bi bi-people-fill"></i> Gerenciar Clientes
         </button>
         <button type="button" class="admin-tab-btn" id="tab-admin-connections">
-            <i class="bi bi-share-fill"></i> Gerenciar Conexões (Grafos)
+            <i class="bi bi-share-fill"></i> Gerenciar Conexões
         </button>
     </nav>
 
@@ -485,7 +485,7 @@
         <div class="right-col">
             <section class="card">
                 <h2 class="section-title">
-                    Conexões no Grafo <span class="badge" id="admin-connections-count">0</span>
+                    Conexões na Rede <span class="badge" id="admin-connections-count">0</span>
                 </h2>
                 <ul id="admin-connections-list" class="admin-clients-scroll-list">
                     <li class="placeholder">Carregando conexões...</li>
@@ -494,7 +494,7 @@
 
             <section class="card">
                 <h2 class="section-title">
-                    <i class="bi bi-diagram-3-fill"></i> Consultar Rotas (Dijkstra / BFS / DFS)
+                    <i class="bi bi-diagram-3-fill"></i> Consultar Rotas
                 </h2>
                 <div class="form-row">
                     <div class="form-group">
@@ -521,9 +521,9 @@
                     </div>
                 </div>
                 <div class="form-actions" style="flex-wrap: wrap;">
-                    <button type="button" class="btn-primary" id="btn-admin-dijkstra">Menor Latência (Dijkstra)</button>
-                    <button type="button" class="btn-secondary" id="btn-admin-bfs">Menos Saltos (BFS)</button>
-                    <button type="button" class="btn-secondary" id="btn-admin-dfs">Verificar Conexão (DFS)</button>
+                    <button type="button" class="btn-primary" id="btn-admin-dijkstra">Menor Latência</button>
+                    <button type="button" class="btn-secondary" id="btn-admin-bfs">Menos Saltos</button>
+                    <button type="button" class="btn-secondary" id="btn-admin-dfs">Verificar Conexão</button>
                 </div>
                 <div id="admin-conn-query-result" class="feedback-msg info" hidden style="margin-top: 12px;"></div>
             </section>
@@ -532,7 +532,7 @@
         <section class="card instrumentation-card" id="graph-instrumentation-card">
             <div class="inst-header">
                 <h2 class="section-title">
-                    <i class="bi bi-share-fill"></i> Instrumentação do Grafo (igraph)
+                    <i class="bi bi-share-fill"></i> Instrumentação do Grafo
                     <span class="badge" id="graph-components-badge">
                         {{ graph_instrumentation.connected_components if graph_instrumentation is defined else 0 }} comp.
                     </span>
@@ -611,7 +611,7 @@
         </section>
 
         <section class="card map-card">
-            <h2 class="section-title"><i class="bi bi-globe2"></i> Mapa de Conexões e Latências (Grafo)</h2>
+            <h2 class="section-title"><i class="bi bi-globe2"></i> Mapa de Conexões e Latências</h2>
             <div id="admin-connections-map" style="height: 420px; border-radius: 8px;"></div>
         </section>
     </main>
