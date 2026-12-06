@@ -1,6 +1,7 @@
 from app.models.country import CountriesManager
 from app.models.package import packages_manager
 from app.routes.client import client_manager
+from app.routes.connection import connections_manager
 from flask import Blueprint, render_template, request, redirect, url_for, jsonify
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
@@ -32,12 +33,14 @@ def admin_page():
     )
     instrumentation = countries_manager.get_instrumentation()
     client_instrumentation = client_manager.get_instrumentation()
+    graph_instrumentation = connections_manager.get_instrumentation()
     return render_template(
         'admin.html',
         countries=countries,
         packages=packages_manager.get_all(),
         instrumentation=instrumentation,
         client_instrumentation=client_instrumentation,
+        graph_instrumentation=graph_instrumentation,
     )
 
 

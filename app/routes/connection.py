@@ -37,7 +37,13 @@ def create_connection():
     return jsonify(connection), 201
 
 
+@connections_bp.route('/api/connections/instrumentation', methods=['GET'])
+def get_graph_instrumentation():
+    return jsonify(connections_manager.get_instrumentation()), 200
+
+
 @connections_bp.route('/api/connections/<int:connection_id>', methods=['DELETE'])
+@connections_bp.route('/api/connections/<int:connection_id>/delete', methods=['POST'])
 def delete_connection(connection_id: int):
     try:
         connections_manager.delete_connection(connection_id)
@@ -90,9 +96,10 @@ def have_connection():
     if not source or not target:
         return jsonify({"error": "Parâmetros 'source' e 'target' são obrigatórios."}), 400
 
-    connected = connections_manager.have_connection(source, target)
+    dfs_result = connections_manager.get_dfs_connection(source, target)
     return jsonify({
-        "connected": connected,
+        "connected": dfs_result["connected"],
+        "traversal": dfs_result["traversal"],
         "algorithm": "DFS",
         "source": source,
         "target": target,
