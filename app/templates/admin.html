@@ -529,6 +529,87 @@
             </section>
         </div>
 
+        <section class="card instrumentation-card" id="graph-instrumentation-card">
+            <div class="inst-header">
+                <h2 class="section-title">
+                    <i class="bi bi-share-fill"></i> Instrumentação do Grafo (igraph)
+                    <span class="badge" id="graph-components-badge">
+                        {{ graph_instrumentation.connected_components if graph_instrumentation is defined else 0 }} comp.
+                    </span>
+                </h2>
+            </div>
+
+            <div class="info-grid inst-metrics-grid" id="graph-metrics">
+                <div class="metric-box">
+                    <span class="info-label">Vértices (|V|)</span>
+                    <span class="info-value" id="graph-metric-vertices">{{ graph_instrumentation.vertices if graph_instrumentation is defined else 0 }}</span>
+                    <span class="metric-sub">Países conectados na rede</span>
+                </div>
+                <div class="metric-box">
+                    <span class="info-label">Arestas (|E|)</span>
+                    <span class="info-value" id="graph-metric-edges">{{ graph_instrumentation.edges if graph_instrumentation is defined else 0 }}</span>
+                    <span class="metric-sub">Conexões ponderadas</span>
+                </div>
+                <div class="metric-box">
+                    <span class="info-label">Densidade</span>
+                    <span class="info-value" id="graph-metric-density">{{ graph_instrumentation.density if graph_instrumentation is defined else 0 }}</span>
+                    <span class="metric-sub">Proporção de links ativos</span>
+                </div>
+                <div class="metric-box">
+                    <span class="info-label">Latência Média</span>
+                    <span class="info-value" id="graph-metric-avg-latency">{{ graph_instrumentation.avg_latency if graph_instrumentation is defined else 0 }} ms</span>
+                    <span class="metric-sub" id="graph-metric-minmax-latency">
+                        {% if graph_instrumentation is defined and graph_instrumentation.edges > 0 %}
+                            Mín: {{ graph_instrumentation.min_latency }} ms · Máx: {{ graph_instrumentation.max_latency }} ms
+                        {% else %}
+                            Sem conexões cadastradas
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="metric-box">
+                    <span class="info-label">Hub Principal</span>
+                    <span class="info-value" id="graph-metric-hub">
+                        {% if graph_instrumentation is defined and graph_instrumentation.most_connected %}
+                            {{ graph_instrumentation.most_connected.code }} (grau {{ graph_instrumentation.most_connected.degree }})
+                        {% else %}
+                            —
+                        {% endif %}
+                    </span>
+                    <span class="metric-sub">País com mais conexões</span>
+                </div>
+                <div class="metric-box">
+                    <span class="info-label">Última Consulta</span>
+                    <span class="info-value" id="graph-metric-last-algo">
+                        {% if graph_instrumentation is defined and graph_instrumentation.last_query and graph_instrumentation.last_query.algorithm %}
+                            {{ graph_instrumentation.last_query.algorithm }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </span>
+                    <span class="metric-sub" id="graph-metric-last-detail">
+                        {% if graph_instrumentation is defined and graph_instrumentation.last_query and graph_instrumentation.last_query.result %}
+                            {{ graph_instrumentation.last_query.source }} → {{ graph_instrumentation.last_query.target }}: {{ graph_instrumentation.last_query.result }}
+                        {% else %}
+                            Nenhuma consulta executada
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+
+            <h3 class="subsection-title">Grau dos Vértices (Conectividade por País)</h3>
+            <div id="graph-degrees-list" class="btree-chips-list">
+                {% if graph_instrumentation is defined and graph_instrumentation.degrees %}
+                    {% for item in graph_instrumentation.degrees %}
+                        <span class="badge" style="padding: 5px 10px; font-size: 0.82rem;">
+                            {{ item.code }} · grau {{ item.degree }}
+                        </span>
+                    {% endfor %}
+                {% else %}
+                    <span class="metric-sub">Nenhum vértice no grafo.</span>
+                {% endif %}
+            </div>
+        </section>
+
         <section class="card map-card">
             <h2 class="section-title"><i class="bi bi-globe2"></i> Mapa de Conexões e Latências (Grafo)</h2>
             <div id="admin-connections-map" style="height: 420px; border-radius: 8px;"></div>

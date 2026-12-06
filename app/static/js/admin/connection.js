@@ -119,7 +119,7 @@ function renderConnectionsList() {
         btn.addEventListener('click', async () => {
             const id = Number(btn.getAttribute('data-id'));
             if (!confirm(`Remover conexão #${id}?`)) return;
-            const res = await fetch(`/api/connections/${id}`, { method: 'DELETE' });
+            const res = await fetch(`/api/connections/${id}/delete`, { method: 'POST' });
             if (res.ok) {
                 await loadConnections();
             }
@@ -127,11 +127,74 @@ function renderConnectionsList() {
     });
 }
 
+function renderGraphInstrumentation(inst) {
+    if (!inst) return;
+    const setText = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+    };
+
+    setText('graph-components-badge', `${inst.connected_components ?? 0} comp.`);
+    setText('graph-metric-vertices', String(inst.vertices ?? 0));
+    setText('graph-metric-edges', String(inst.edges ?? 0));
+    setText('graph-metric-density', String(inst.density ?? 0));
+    setText('graph-metric-avg-latency', `${inst.avg_latency ?? 0} ms`);
+    setText(
+        'graph-metric-minmax-latency',
+        inst.edges > 0
+            ? `Mín: ${inst.min_latency} ms · Máx: ${inst.max_latency} ms`
+            : 'Sem conexões cadastradas'
+    );
+    setText(
+        'graph-metric-hub',
+        inst.most_connected
+            ? `${inst.most_connected.code} (grau ${inst.most_connected.degree})`
+            : '—'
+    );
+
+    const lastQ = inst.last_query || {};
+    setText('graph-metric-last-algo', lastQ.algorithm || '—');
+    setText(
+        'graph-metric-last-detail',
+        lastQ.result
+            ? `${lastQ.source} → ${lastQ.target}: ${lastQ.result}`
+            : 'Nenhuma consulta executada'
+    );
+
+    const degreesEl = document.getElementById('graph-degrees-list');
+    if (degreesEl) {
+        if (inst.degrees && inst.degrees.length) {
+            degreesEl.innerHTML = inst.degrees
+                .map(
+                    (item) => `
+                    <span class="badge" style="padding: 5px 10px; font-size: 0.82rem;">
+                        ${item.code} · grau ${item.degree}
+                    </span>`
+                )
+                .join('');
+        } else {
+            degreesEl.innerHTML = '<span class="metric-sub">Nenhum vértice no grafo.</span>';
+        }
+    }
+}
+
+async function loadGraphInstrumentation() {
+    try {
+        const res = await fetch('/api/connections/instrumentation');
+        if (res.ok) {
+            renderGraphInstrumentation(await res.json());
+        }
+    } catch (err) {
+        console.warn('Erro ao carregar instrumentação do grafo:', err);
+    }
+}
+
 async function loadConnections() {
     const res = await fetch('/api/connections');
     connections = res.ok ? await res.json() : [];
     renderConnectionsList();
     renderConnectionsMap();
+    await loadGraphInstrumentation();
 }
 
 async function handleCreateConnection(e) {
@@ -172,28 +235,34 @@ async function runAdminQuery(endpoint, mode) {
 
     if (mode === 'DFS') {
         renderConnectionsMap(null);
+        const traversalTxt = data.traversal?.length
+            ? ` | Ordem visitada: ${data.traversal.join(' → ')}`
+            : '';
         showFeedback(
             resultEl,
             data.connected
-                ? `DFS: Existe conexão entre ${source} e ${target}.`
-                : `DFS: Não existe conexão entre ${source} e ${target}.`,
+                ? `DFS: Existe conexão entre ${source} e ${target}.${traversalTxt}`
+                : `DFS: Não existe conexão entre ${source} e ${target}.${traversalTxt}`,
             data.connected ? 'success' : 'error'
         );
+        await loadGraphInstrumentation();
         return;
     }
 
     if (res.ok && data.found) {
         renderConnectionsMap(data.path);
         const latencyTxt = data.total_latency !== undefined ? ` | Latência: ${data.total_latency} ms` : '';
+        const traversalTxt = data.traversal?.length ? ` | Visitação BFS: ${data.traversal.join(' → ')}` : '';
         showFeedback(
             resultEl,
-            `${data.algorithm}: ${data.path.join(' → ')} (${data.edges} aresta(s)${latencyTxt})`,
+            `${data.algorithm}: ${data.path.join(' → ')} (${data.edges} aresta(s)${latencyTxt}${traversalTxt})`,
             'success'
         );
     } else {
         renderConnectionsMap(null);
         showFeedback(resultEl, data?.error || 'Nenhuma rota encontrada.', 'error');
     }
+    await loadGraphInstrumentation();
 }
 
 export function refreshAdminConnectionsTab() {

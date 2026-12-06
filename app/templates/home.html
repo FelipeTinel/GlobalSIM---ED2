@@ -143,10 +143,10 @@
                 </ul>
             </div>
 
-            <!-- Painel 2: Operação Integrada Árvore B × Tabela Hash -->
+            <!-- Painel 2: Consulta Final Integrada (Árvore B × Tabela Hash × Grafo) -->
             <div id="sidebar-section-connectivity" class="sidebar-tab-content" hidden>
                 <p class="sidebar-hint">
-                    Consulte se o seu eSIM tem conectividade garantida no seu destino internacional:
+                    Consulte cliente (Árvore B), cobertura (Tabela Hash) e rota de menor latência (Dijkstra):
                 </p>
                 <form id="connectivity-form">
                     <div class="sidebar-form-group">
@@ -163,6 +163,23 @@
                         <button type="button" class="btn-quick-id" id="btn-use-logged-user" style="display: none;">
                             <i class="bi bi-person-check-fill"></i> Usar meu ID (<span id="quick-fill-id"></span>)
                         </button>
+                    </div>
+
+                    <div class="sidebar-form-group">
+                        <label for="conn-origin-code" class="sidebar-field-label">
+                            <i class="bi bi-geo-fill"></i> País de Origem:
+                        </label>
+                        <select id="conn-origin-code" class="sidebar-input" required>
+                            {% if countries %}
+                                {% for c in countries %}
+                                    <option value="{{ c.code | upper }}" {% if (c.code | upper) == 'BR' %}selected{% endif %}>
+                                        {{ c.country }} ({{ c.code | upper }})
+                                    </option>
+                                {% endfor %}
+                            {% else %}
+                                <option value="BR" selected>Brasil (BR)</option>
+                            {% endif %}
+                        </select>
                     </div>
 
                     <div class="sidebar-form-group">

@@ -1,6 +1,6 @@
 # GlobalSIM — Serviço Internacional de Internet por eSIM (ED II)
 
-Aplicação Web desenvolvida em **Python/Flask** para gerenciamento de cobertura internacional de pacotes eSIM, clientes e rotas de rede, aplicando e instrumentando estruturas de dados estudadas na disciplina **Estruturas de Dados II**.
+Aplicação Web desenvolvida em **Python/Flask** para administração de países atendidos, clientes e eSIMs, pacotes de serviço e rede internacional simulada, aplicando, integrando e instrumentando as estruturas de dados estudadas na disciplina **Estruturas de Dados II**.
 
 ---
 
@@ -31,6 +31,8 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
+> As dependências incluem `Flask`, `Jinja2`, `igraph` e `pytest`.
+
 ### 3. Iniciar o servidor Flask
 
 ```bash
@@ -38,75 +40,121 @@ python run.py
 ```
 
 Acesse no navegador:
-- **Página Inicial e Consulta de Cobertura:** `http://127.0.0.1:5000/`
-- **Painel Administrativo e Instrumentação da Tabela Hash:** `http://127.0.0.1:5000/admin/`
+- **Página Inicial (Mapa, Cobertura, Consulta Integrada e Grafos):** `http://127.0.0.1:5000/`
+- **Sessão / Login do Cliente:** `http://127.0.0.1:5000/session`
+- **Painel Administrativo e Instrumentação das Estruturas:** `http://127.0.0.1:5000/admin/`
 
 ### 4. Executar os testes automatizados
 
 ```bash
-pytest
+python -m pytest -v
 ```
 
 ---
 
 ## Arquitetura do Projeto
 
-A lógica das estruturas de dados e de persistência é totalmente desacoplada das rotas Flask:
+A lógica das estruturas de dados e a camada de persistência ficam totalmente desacopladas das rotas Flask:
 
 ```text
 GlobalSIM---ED2/
-├── run.py                          # Ponto de entrada da aplicação Flask
-├── app/
-│   ├── data/
-│   │   └── countries.json          # Persistência em JSON dos países atendidos
-│   ├── models/
-│   │   ├── hash_table.py           # Implementação própria da Tabela Hash e instrumentação
-│   │   └── country.py              # Gerenciador de domínio (CountriesManager)
-│   ├── repository/
-│   │   └── country.py              # Leitura e gravação em arquivo JSON (CountryRepository)
-│   ├── routes/
-│   │   ├── home.py                 # Rotas da página inicial e consulta de cobertura
-│   │   └── admin.py                # Rotas administrativas (GET e POST com Post/Redirect/Get)
-│   ├── templates/
-│   │   ├── home.html               # Template Jinja da consulta de cobertura e mapa
-│   │   └── admin.html              # Template Jinja do painel administrativo e instrumentação
-│   ├── static/                     # Arquivos CSS e módulos JavaScript (Leaflet e UI)
-│   └── tests/
-│       └── test_country.py         # Testes automatizados da Tabela Hash, persistência e rotas
+├── run.py                            # Ponto de entrada da aplicação Flask
+├── requirements.txt                  # Dependências (Flask, igraph, pytest, ...)
+├── scripts/
+│   ├── generate_clients.py           # Gerador de ~1.000 clientes em JSONL
+│   └── generate_connections.py       # Gerador de conexões ponderadas do grafo
+└── app/
+    ├── data/
+    │   ├── countries.json            # Persistência dos países atendidos (Tabela Hash)
+    │   ├── clients.jsonl             # Persistência dos clientes (Árvore B principal)
+    │   ├── country_clients.jsonl     # Índice secundário de clientes por país (Diferencial)
+    │   ├── packages.json             # Catálogo de pacotes de serviço
+    │   └── connections.json          # Persistência das arestas ponderadas (Grafo)
+    ├── models/
+    │   ├── hash_table.py             # Implementação própria da Tabela Hash e instrumentação
+    │   ├── country.py                # Gerenciador de países (CountriesManager)
+    │   ├── btree.py                  # Implementação própria da Árvore B e instrumentação
+    │   ├── client.py                 # Gerenciador de clientes e índice secundário (ClientManager)
+    │   ├── package.py                # Gerenciador de pacotes (PackagesManager)
+    │   ├── connection.py             # Grafo ponderado via igraph (ConnectionsManager)
+    │   └── connectivity.py           # Consulta final integrada (Árvore B × Hash × Grafo)
+    ├── repository/                   # Camada de leitura/escrita em JSON e JSONL
+    ├── routes/
+    │   ├── home.py                   # Home, cobertura e consulta integrada (/api/connectivity)
+    │   ├── admin.py                  # Painel administrativo e CRUD de países (PRG)
+    │   ├── client.py                 # Sessão/login, CRUD de clientes e consultas na Árvore B
+    │   └── connection.py             # CRUD de conexões, Dijkstra, BFS, DFS e instrumentação
+    ├── templates/                    # Templates Jinja (home.html, admin.html, session.html)
+    ├── static/                       # CSS e módulos JavaScript (Leaflet, UI e instrumentação)
+    └── tests/
+        ├── test_country.py           # Testes da Tabela Hash, persistência e rotas admin
+        ├── test_client.py            # Testes da Árvore B, índice secundário e pacotes
+        ├── test_connection.py        # Testes do Grafo (igraph), BFS, DFS, Dijkstra e rotas
+        └── test_connectivity.py      # Testes da Consulta Final Integrada (3 estruturas)
 ```
 
 ---
 
-## Estrutura de Dados Implementada (Etapa 1 — Tabela Hash)
+## Estruturas de Dados Implementadas
 
-O gerenciamento dos países atendidos pela GlobalSIM e a consulta de cobertura por código (`BR`, `PT`, `ES`, `FR`, `IT`, `US`, `CA`, `JP`, etc.) utilizam uma **Tabela Hash** implementada do zero em `app/models/hash_table.py`.
+### Etapa 1 — Tabela Hash (`app/models/hash_table.py` e `app/models/country.py`)
 
-### Decisões de Implementação
+Gerencia os países atendidos pela GlobalSIM e a consulta de cobertura por código internacional (`BR`, `PT`, `ES`, `IT`, `US`, `CA`, `JP`, etc.):
 
-1. **Capacidade Inicial ($M = 11$):** Número primo escolhido para favorecer uma distribuição uniforme das chaves entre os buckets e permitir observar colisões reais mesmo com conjuntos moderados de países.
-2. **Normalização de Chaves:** Os códigos dos países são normalizados com `strip().upper()`, garantindo buscas *case-insensitive* consistentes (ex.: `"it"` e `"IT"` mapeiam para o mesmo índice).
-3. **Função de Espalhamento (`_hash`):** Hash polinomial com multiplicador primo $31$:
-   $$h(k) = \left(\sum_{i=0}^{|k|-1} \text{hash\_prev} \cdot 31 + \text{ord}(k_i)\right) \bmod M$$
-4. **Tratamento de Colisões:** **Encadeamento Separado (*Separate Chaining*)**, onde cada posição da tabela (`self.buckets[index]`) armazena uma lista encadeada de pares `(chave, valor)`.
-5. **Persistência e Carga em Memória:** Na inicialização (`CountriesManager`), todos os registros de `app/data/countries.json` são carregados na `HashTable` em memória. Todas as operações de busca e listagem consultam diretamente a `HashTable`, e toda operação de alteração (`create`, `update`, `delete`) utiliza rotas `POST` (seguindo o padrão *Post/Redirect/Get*) e sincroniza o estado modificado no JSON.
-
-### Instrumentação da Tabela Hash
-
-O método `get_instrumentation()` expõe em tempo real no Painel Administrativo (`/admin/`):
-- **Elementos ($N$):** Quantidade total de países armazenados.
-- **Capacidade ($M$):** Total de buckets da tabela.
-- **Fator de Carga ($\alpha = N / M$):** Grau de ocupação da estrutura.
-- **Buckets Ocupados e Livres:** Distribuição espacial dos registros.
-- **Total de Colisões:** Quantidade de chaves inseridas em buckets já ocupados.
-- **Rastreamento da Última Busca:** Chave pesquisada, índice do bucket inspecionado (`#0` a `#10`) e quantidade exata de comparações realizadas na lista daquele bucket.
+- **Capacidade Inicial ($M = 11$):** número primo para distribuir chaves e permitir observar colisões reais.
+- **Normalização de Chaves:** `strip().upper()` para buscas *case-insensitive*.
+- **Função de Espalhamento:** hash polinomial com multiplicador primo $31$:
+  $$h(k) = \left(\sum_{i=0}^{|k|-1} \text{hash\_prev} \cdot 31 + \text{ord}(k_i)\right) \bmod M$$
+- **Tratamento de Colisões:** Encadeamento Separado (*Separate Chaining*).
+- **Persistência:** carga inicial de `app/data/countries.json` para a `HashTable` em memória e sincronização a cada alteração via `POST` (*Post/Redirect/Get*).
+- **Instrumentação (`/admin/`):** elementos ($N$), capacidade ($M$), fator de carga ($\alpha = N / M$), buckets ocupados/livres, total de colisões, distribuição visual dos buckets e métricas da última busca.
 
 ---
 
-## Diferencial da Equipe (Descrição Inicial e Integração)
+### Etapa 2 — Árvore B e Gerenciamento de Clientes (`app/models/btree.py` e `app/models/client.py`)
 
-### Diferencial Escolhido: Árvore B Secundária para Agrupamento de Clientes por País
+Administra grande volume de clientes e eSIMs (~1.000 registros gerados em `app/data/clients.jsonl`) com busca em $O(\log_M N)$:
+
+- **Implementação Própria (`BTree`, `BTreeNode`, `Record`):** sem uso de listas/dicionários ou bibliotecas prontas como mecanismo principal de busca.
+- **Chave Primária e Offset:** a Árvore B armazena pares `(id_cliente, byte_offset)`, permitindo localizar o registro diretamente no arquivo `clients.jsonl` via `seek(offset)`.
+- **Operações:** carga inicial, cadastro, busca por ID, listagem ordenada (*in-order*), edição, remoção e associação de eSIM e pacote de serviço (`packages.json`).
+- **Instrumentação (`/admin/`):** total de clientes indexados ($N$), ordem ($M$), altura ($h$), contagem de divisões (*splits*), comparações e nós visitados na última busca.
+
+---
+
+### Etapa 3 — Grafo Ponderado com `igraph` (`app/models/connection.py` e `app/routes/connection.py`)
+
+Representa a rede internacional da GlobalSIM como um **grafo não-direcionado e ponderado** construído com a biblioteca **`igraph`**, carregado e persistido em `app/data/connections.json`:
+
+- **Modelo:** cada **vértice** representa um país atendido; cada **aresta** representa uma conexão entre pontos da infraestrutura com peso igual à **latência simulada em milissegundos (ms)**.
+- **Algoritmos Implementados:**
+  - **Dijkstra (`get_lower_latency`):** utiliza `graph.get_shortest_paths(..., weights="weight", output="epath")` para encontrar a rota cuja soma das latências das arestas é mínima.
+  - **BFS — Busca em Largura (`get_fewer_edges`):** utiliza `graph.bfs()` para encontrar o caminho com **menor número de saltos (arestas)** entre origem e destino, retornando também a ordem de visitação por camadas.
+  - **DFS — Busca em Profundidade (`get_dfs_connection` / `have_connection`):** utiliza `graph.dfs()` para verificar conectividade (alcance direto ou indireto entre países) e retornar a ordem de travessia em profundidade.
+- **Visualização e Gerenciamento:** visualização interativa do grafo sobre o mapa (Leaflet) na Home e no Painel Admin, destacando a rota mínima em verde com tooltip de latência nas arestas, além de cadastro e remoção de conexões via `POST`.
+- **Instrumentação do Grafo (`/admin/`):** número de vértices ($|V|$), arestas ($|E|$), densidade, componentes conexos, latência média/mínima/máxima, hub principal (vértice de maior grau), grau de cada país e histórico da última consulta executada.
+
+---
+
+## Consulta Final Integrada (`app/models/connectivity.py` e `/api/connectivity`)
+
+Na aba **Simular Viagem** da página inicial, uma única consulta integra todas as estruturas da aplicação:
+
+1. **Árvore B:** busca o cliente pelo `id` e recupera dados pessoais, código eSIM e status da linha.
+2. **Tabela Hash:** verifica em $O(1)$ médio se o país de destino possui cobertura, operadora e tecnologia (ex.: 5G).
+3. **Pacotes:** identifica nome, franquia de dados e validade do pacote associado ao cliente.
+4. **Grafo (`igraph`):** localiza origem e destino na rede e calcula com **Dijkstra** a rota de menor latência total em `ms`.
+5. **Resultado e Visualização:** exibe os 3 cards lado a lado (Cliente/Árvore B, Destino/Tabela Hash e Rota/Grafo) com suas respectivas métricas e destaca automaticamente a melhor rota no mapa.
+
+---
+
+## Diferencial da Equipe: Árvore B Secundária para Agrupamento de Clientes por País
 
 ### Problema Resolvido
-Na modelagem padrão do GlobalSIM (Etapa 2), a **Árvore B principal** indexa o grande volume de clientes (aproximadamente 1.000 registros) utilizando o `id` único do cliente como chave primária. Embora essa estrutura garanta buscas eficientes em $O(\log n)$ quando o `id` do cliente é conhecido, responder a consultas administrativas como *"Quais e quantos clientes estão utilizando eSIM em determinado país?"* exigiria uma varredura completa ($O(n)$) em todos os nós da Árvore B principal.
+Na Árvore B principal, os clientes são indexados por `id`. Responder a consultas administrativas como *"Quais e quantos clientes utilizam eSIM em determinado país?"* exigiria varrer todos os registros em $O(n)$.
 
-Para resolver esse problema de forma algorítmica e estrutural, a equipe implementará uma **Árvore B Secundária (Índice Secundário)** dedicada a agrupar os clientes por código de país.
+### Solução e Integração
+A equipe implementou uma **Árvore B Secundária** (`country_btree` em `ClientManager`) cuja chave é o código do país (`BR`, `IT`, `US`, ...) e cujo valor é o `offset` do grupo de IDs em `app/data/country_clients.jsonl`. Assim:
+- A consulta por país localiza o grupo em $O(\log n)$ na Árvore B secundária e recupera os registros completos pela Árvore B principal.
+- Toda criação, edição ou remoção de cliente atualiza automaticamente o índice secundário.
+- O Painel Administrativo (`/admin/`) exibe a instrumentação dedicada da Árvore B secundária (países indexados, altura, splits, comparações e consulta interativa de clientes por país).

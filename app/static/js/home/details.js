@@ -99,7 +99,7 @@ export function renderConnectivityResult(data) {
     if (!panel) return;
     panel.innerHTML = '';
 
-    const { client, destination, connectivity } = data;
+    const { client, destination, route, connectivity } = data;
 
     // Header do card integrado
     const headerRow = document.createElement('div');
@@ -116,14 +116,14 @@ export function renderConnectivityResult(data) {
     const badge = document.createElement('span');
     let badgeClass = 'available';
     if (connectivity.status === 'unavailable') badgeClass = 'unavailable';
-    else if (connectivity.status === 'inactive') badgeClass = 'warning';
+    else if (connectivity.status === 'inactive' || connectivity.status === 'no_route') badgeClass = 'warning';
     badge.className = `coverage-badge ${badgeClass}`;
     badge.textContent = connectivity.label.toUpperCase();
 
     headerRow.append(titleBox, badge);
     panel.appendChild(headerRow);
 
-    // Grid comparativo das duas estruturas
+    // Grid comparativo das três estruturas (Árvore B × Tabela Hash × Grafo)
     const comparisonGrid = document.createElement('div');
     comparisonGrid.className = 'connectivity-structures-grid';
 
@@ -135,7 +135,7 @@ export function renderConnectivityResult(data) {
             <i class="bi bi-diagram-3-fill"></i>
             <div>
                 <h4>Dados do Cliente</h4>
-                <span class="structure-sub">Busca por chave primária em O(log n)</span>
+                <span class="structure-sub">Árvore B • Busca em O(log n)</span>
             </div>
         </div>
         <div class="structure-fields">
@@ -164,7 +164,7 @@ export function renderConnectivityResult(data) {
             <i class="bi bi-hash"></i>
             <div>
                 <h4>Destino Consultado</h4>
-                <span class="structure-sub">Indexação polinomial em O(1) médio</span>
+                <span class="structure-sub">Tabela Hash • O(1) médio</span>
             </div>
         </div>
         <div class="structure-fields">
@@ -179,7 +179,44 @@ export function renderConnectivityResult(data) {
         </div>
     `;
 
-    comparisonGrid.append(btreeCard, hashCard);
+    // 3. Card Grafo / Dijkstra (Rota de Menor Latência)
+    const graphCard = document.createElement('div');
+    graphCard.className = 'structure-card graph-box';
+    const routeFound = Boolean(route && route.found);
+    const originLabel = route?.origin_name && route.origin_name !== route.origin
+        ? `${route.origin_name} (${route.origin})`
+        : (route?.origin || '—');
+    const routePathNames = routeFound ? route.path_names.join(' → ') : 'Indisponível';
+    const routeLatency = routeFound ? `${route.total_latency} ms` : '—';
+    const routeEdges = routeFound ? `${route.edges} conexão(ões)` : '—';
+    const routeMetricText = routeFound
+        ? `${route.algorithm} (igraph) • ${route.path.join(' → ')}`
+        : (!destination.available
+            ? 'Sem cobertura no destino para calcular rota'
+            : `Sem caminho entre ${route?.origin || '—'} e ${destination.code} no grafo`);
+
+    graphCard.innerHTML = `
+        <div class="structure-card-header">
+            <i class="bi bi-share-fill"></i>
+            <div>
+                <h4>Rota de Menor Latência</h4>
+                <span class="structure-sub">Grafo Ponderado • Algoritmo de Dijkstra</span>
+            </div>
+        </div>
+        <div class="structure-fields">
+            <div><span class="lbl">Origem:</span> <span class="val">${originLabel}</span></div>
+            <div><span class="lbl">Destino:</span> <span class="val">${destName}</span></div>
+            <div><span class="lbl">Melhor Rota:</span> <span class="val">${routePathNames}</span></div>
+            <div><span class="lbl">Latência Estimada:</span> <span class="val">${routeLatency}</span></div>
+            <div><span class="lbl">Saltos (Arestas):</span> <span class="val">${routeEdges}</span></div>
+            <div><span class="lbl">Status da Rota:</span> <span class="val status-pill status-${routeFound ? 'ativo' : 'inativo'}">${routeFound ? 'ENCONTRADA' : 'SEM ROTA'}</span></div>
+            <div class="structure-metric">
+                <i class="bi bi-lightning-charge-fill"></i> ${routeMetricText}
+            </div>
+        </div>
+    `;
+
+    comparisonGrid.append(btreeCard, hashCard, graphCard);
     panel.appendChild(comparisonGrid);
 }
 

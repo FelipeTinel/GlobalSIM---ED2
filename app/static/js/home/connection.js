@@ -120,6 +120,7 @@ async function runGraphQuery(endpoint, mode) {
 
     if (mode === 'DFS') {
         renderGraphOverlay(null);
+        const traversalStr = data.traversal?.length ? data.traversal.join(' → ') : '—';
         if (res.ok && data.connected) {
             renderGraphResult(
                 `Conexão ${src} ↔ ${dst}`,
@@ -130,6 +131,7 @@ async function runGraphQuery(endpoint, mode) {
                     ['Origem', src],
                     ['Destino', dst],
                     ['Status', 'Existe caminho entre os países'],
+                    ['Ordem de Visitação (DFS)', traversalStr],
                 ]
             );
         } else {
@@ -142,6 +144,7 @@ async function runGraphQuery(endpoint, mode) {
                     ['Origem', src],
                     ['Destino', dst],
                     ['Status', 'Nenhum caminho disponível no grafo'],
+                    ['Ordem de Visitação (DFS)', traversalStr],
                 ]
             );
         }
@@ -157,6 +160,9 @@ async function runGraphQuery(endpoint, mode) {
         ];
         if (data.total_latency !== undefined) {
             fields.push(['Latência Total', `${data.total_latency} ms`]);
+        }
+        if (data.traversal?.length) {
+            fields.push(['Ordem de Visitação (BFS)', data.traversal.join(' → ')]);
         }
         renderGraphResult(
             `Rota ${src} → ${dst}`,
@@ -197,6 +203,24 @@ export function handleMapSelectionForGraph(countryId) {
         clickTargetsSourceNext = true;
     }
     return true;
+}
+
+export async function focusRouteOnMap(path) {
+    if (!path || !path.length) {
+        clearGraphOverlay();
+        return;
+    }
+
+    await fetchConnections();
+    renderGraphOverlay(path);
+
+    if (!state.map) return;
+    const coordsList = path.map((code) => findCoords(code)).filter(Boolean);
+    if (coordsList.length >= 2) {
+        state.map.fitBounds(coordsList, { padding: [45, 45], maxZoom: 5 });
+    } else if (coordsList.length === 1) {
+        state.map.setView(coordsList[0], 4);
+    }
 }
 
 export async function activateHomeGraphTab() {
