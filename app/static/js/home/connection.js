@@ -199,6 +199,24 @@ export function handleMapSelectionForGraph(countryId) {
     return true;
 }
 
+export async function focusRouteOnMap(path) {
+    if (!path || !path.length) {
+        clearGraphOverlay();
+        return;
+    }
+
+    await fetchConnections();
+    renderGraphOverlay(path);
+
+    if (!state.map) return;
+    const coordsList = path.map((code) => findCoords(code)).filter(Boolean);
+    if (coordsList.length >= 2) {
+        state.map.fitBounds(coordsList, { padding: [45, 45], maxZoom: 5 });
+    } else if (coordsList.length === 1) {
+        state.map.setView(coordsList[0], 4);
+    }
+}
+
 export async function activateHomeGraphTab() {
     await fetchConnections();
     renderGraphOverlay(activeHighlightPath);

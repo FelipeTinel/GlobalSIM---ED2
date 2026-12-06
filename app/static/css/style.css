@@ -555,7 +555,7 @@ h1 {
 }
 
 /* ========================================================
-   Card de Resultado da Conectividade (Árvore B × Tabela Hash)
+   Card de Resultado da Conectividade (Árvore B × Tabela Hash × Grafo)
    ======================================================== */
 .connectivity-summary-msg {
     margin: 6px 0 0 0;
@@ -572,12 +572,12 @@ h1 {
 
 .connectivity-structures-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
     margin-top: 20px;
 }
 
-@media (max-width: 800px) {
+@media (max-width: 980px) {
     .connectivity-structures-grid {
         grid-template-columns: 1fr;
     }
@@ -601,6 +601,10 @@ h1 {
     border-left: 4px solid #c084fc;
 }
 
+.structure-card.graph-box {
+    border-left: 4px solid #10b981;
+}
+
 .structure-card-header {
     display: flex;
     align-items: center;
@@ -617,6 +621,11 @@ h1 {
 .structure-card.hash-box .structure-card-header i {
     font-size: 1.6rem;
     color: #c084fc;
+}
+
+.structure-card.graph-box .structure-card-header i {
+    font-size: 1.6rem;
+    color: #10b981;
 }
 
 .structure-card-header h4 {
@@ -641,16 +650,19 @@ h1 {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 10px;
     font-size: 0.875rem;
 }
 
 .structure-fields .lbl {
     color: #94a3b8;
+    flex-shrink: 0;
 }
 
 .structure-fields .val {
     font-weight: 600;
     color: #f8fafc;
+    text-align: right;
 }
 
 .structure-fields .status-pill {
@@ -684,6 +696,10 @@ h1 {
 
 .structure-card.hash-box .structure-metric {
     color: #c084fc;
+}
+
+.structure-card.graph-box .structure-metric {
+    color: #34d399;
 }
 
 .graph-actions-stack {

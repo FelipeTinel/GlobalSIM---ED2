@@ -12,6 +12,7 @@ import {
     initHomeConnections,
     activateHomeGraphTab,
     clearGraphOverlay,
+    focusRouteOnMap,
     handleMapSelectionForGraph,
 } from './connection.js';
 
@@ -133,9 +134,19 @@ function initConnectivityFeature() {
 
     const form = document.getElementById('connectivity-form');
     const inputClient = document.getElementById('conn-client-id');
+    const inputOrigin = document.getElementById('conn-origin-code');
     const inputCountry = document.getElementById('conn-country-code');
     const btnQuickId = document.getElementById('btn-use-logged-user');
     const quickIdSpan = document.getElementById('quick-fill-id');
+
+    const applyOriginSelection = (code) => {
+        if (!inputOrigin || !code) return;
+        const normalized = String(code).trim().toUpperCase();
+        const hasOption = Array.from(inputOrigin.options).some((opt) => opt.value === normalized);
+        if (hasOption) {
+            inputOrigin.value = normalized;
+        }
+    };
 
     const setActiveTab = (activeBtn, activeSec) => {
         [tabCountries, tabConnectivity, tabConnections].forEach((b) => b?.classList.remove('active'));
@@ -166,32 +177,45 @@ function initConnectivityFeature() {
             if (inputClient && !inputClient.value) {
                 inputClient.value = session.client.id;
             }
+            if (session.client.country) {
+                applyOriginSelection(session.client.country);
+            }
             if (btnQuickId && quickIdSpan) {
                 quickIdSpan.textContent = session.client.id;
                 btnQuickId.style.display = 'inline-flex';
                 btnQuickId.addEventListener('click', () => {
                     if (inputClient) inputClient.value = session.client.id;
+                    if (session.client.country) {
+                        applyOriginSelection(session.client.country);
+                    }
                 });
             }
         }
     }).catch(e => console.warn('Erro ao checar sessão para conectividade:', e));
 
-    // Submissão da consulta integrada
+    // Submissão da consulta integrada (Árvore B × Tabela Hash × Grafo)
     form?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const clientId = inputClient?.value?.trim();
+        const originCode = inputOrigin?.value?.trim() || '';
         const countryCode = inputCountry?.value?.trim();
 
         if (!clientId || !countryCode) return;
 
-        renderPlaceholder('Consultando Árvore B (Cliente) e Tabela Hash (Destino)...');
+        renderPlaceholder('Consultando Árvore B (Cliente), Tabela Hash (Destino) e Grafo (Dijkstra)...');
 
-        const { ok, data } = await checkConnectivity(clientId, countryCode);
+        const { ok, data } = await checkConnectivity(clientId, countryCode, originCode);
 
         const detailsPanel = document.getElementById('details-panel');
         if (ok && data) {
             renderConnectivityResult(data);
+            if (data.route?.found && data.route.path?.length) {
+                await focusRouteOnMap(data.route.path);
+            } else {
+                clearGraphOverlay();
+            }
         } else {
+            clearGraphOverlay();
             if (detailsPanel) {
                 detailsPanel.innerHTML = `
                     <div class="details-header-row">

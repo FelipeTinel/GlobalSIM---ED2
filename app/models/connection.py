@@ -143,14 +143,18 @@ class ConnectionsManager:
         if not epath:
             return None
 
-        vpath = self.graph.get_shortest_paths(
-            src_idx, to=dst_idx, weights="weight", output="vpath"
-        )[0]
-        total_latency = sum(self.graph.es[eid]["weight"] for eid in epath)
+        path_indices = [src_idx]
+        curr = src_idx
+        total_latency = 0.0
+        for eid in epath:
+            edge = self.graph.es[eid]
+            total_latency += edge["weight"]
+            curr = edge.target if edge.source == curr else edge.source
+            path_indices.append(curr)
 
         return {
-            "path": [self.graph.vs[vid]["name"] for vid in vpath],
-            "total_latency": total_latency,
+            "path": [self.graph.vs[vid]["name"] for vid in path_indices],
+            "total_latency": round(total_latency, 2),
             "edges": len(epath),
         }
 

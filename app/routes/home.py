@@ -2,13 +2,15 @@ from app.models.country import CountriesManager
 from app.models.connectivity import ConnectivityManager
 from app.models.package import packages_manager
 from app.routes.client import client_manager
+from app.routes.connection import connections_manager
 from flask import Blueprint, render_template, request, jsonify
 
 home_bp = Blueprint('home', __name__)
 countries_manager = CountriesManager()
 connectivity_manager = ConnectivityManager(
     client_manager=client_manager,
-    countries_manager=countries_manager
+    countries_manager=countries_manager,
+    connections_manager=connections_manager,
 )
 
 initial_point = {"lat": -12.9714, "lng": -38.5014, "zoom": 13}
@@ -97,6 +99,7 @@ def get_country(country_id):
 def check_connectivity():
     raw_client_id = request.args.get('client_id', '').strip()
     country_code = request.args.get('country_code', '').strip().upper()
+    origin_code = request.args.get('origin_code', '').strip().upper() or None
 
     if not raw_client_id or not country_code:
         return jsonify({"error": "Parâmetros 'client_id' e 'country_code' são obrigatórios."}), 400
@@ -106,7 +109,7 @@ def check_connectivity():
     except ValueError:
         return jsonify({"error": "O 'client_id' deve ser um número inteiro."}), 400
 
-    result = connectivity_manager.check(client_id, country_code)
+    result = connectivity_manager.check(client_id, country_code, origin_code=origin_code)
     if not result:
         return jsonify({
             "error": f"Cliente com ID {client_id} não encontrado na Árvore B.",

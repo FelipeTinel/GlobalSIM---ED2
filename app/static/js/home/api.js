@@ -26,8 +26,15 @@ export async function fetchCountryDetails(countryId) {
     return { found: true, data };
 }
 
-export async function checkConnectivity(clientId, countryCode) {
-    const url = `/api/connectivity?client_id=${encodeURIComponent(clientId)}&country_code=${encodeURIComponent(countryCode)}`;
+export async function checkConnectivity(clientId, countryCode, originCode = '') {
+    const params = new URLSearchParams({
+        client_id: String(clientId),
+        country_code: String(countryCode),
+    });
+    if (originCode) {
+        params.set('origin_code', String(originCode));
+    }
+    const url = `/api/connectivity?${params.toString()}`;
     const response = await fetch(url, {
         method: 'GET',
         headers: { 'Content-Type': 'application/json' }
