@@ -236,13 +236,13 @@ async function runAdminQuery(endpoint, mode) {
     if (mode === 'DFS') {
         renderConnectionsMap(null);
         const traversalTxt = data.traversal?.length
-            ? ` | Ordem visitada: ${data.traversal.join(' → ')}`
+            ? ` | Países visitados: ${data.traversal.join(' → ')}`
             : '';
         showFeedback(
             resultEl,
             data.connected
-                ? `DFS: Existe conexão entre ${source} e ${target}.${traversalTxt}`
-                : `DFS: Não existe conexão entre ${source} e ${target}.${traversalTxt}`,
+                ? `Existe conexão entre ${source} e ${target}.${traversalTxt}`
+                : `Não existe conexão entre ${source} e ${target}.${traversalTxt}`,
             data.connected ? 'success' : 'error'
         );
         await loadGraphInstrumentation();
@@ -252,10 +252,10 @@ async function runAdminQuery(endpoint, mode) {
     if (res.ok && data.found) {
         renderConnectionsMap(data.path);
         const latencyTxt = data.total_latency !== undefined ? ` | Latência: ${data.total_latency} ms` : '';
-        const traversalTxt = data.traversal?.length ? ` | Visitação BFS: ${data.traversal.join(' → ')}` : '';
+        const traversalTxt = data.traversal?.length ? ` | Países visitados: ${data.traversal.join(' → ')}` : '';
         showFeedback(
             resultEl,
-            `${data.algorithm}: ${data.path.join(' → ')} (${data.edges} aresta(s)${latencyTxt}${traversalTxt})`,
+            `Rota: ${data.path.join(' → ')} (${data.edges} conexão(ões)${latencyTxt}${traversalTxt})`,
             'success'
         );
     } else {

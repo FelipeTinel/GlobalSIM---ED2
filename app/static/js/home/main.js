@@ -202,7 +202,7 @@ function initConnectivityFeature() {
 
         if (!clientId || !countryCode) return;
 
-        renderPlaceholder('Consultando Árvore B (Cliente), Tabela Hash (Destino) e Grafo (Dijkstra)...');
+        renderPlaceholder('Consultando cliente, cobertura e melhor rota...');
 
         const { ok, data } = await checkConnectivity(clientId, countryCode, originCode);
 

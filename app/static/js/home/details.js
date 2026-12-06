@@ -135,7 +135,7 @@ export function renderConnectivityResult(data) {
             <i class="bi bi-diagram-3-fill"></i>
             <div>
                 <h4>Dados do Cliente</h4>
-                <span class="structure-sub">Árvore B • Busca em O(log n)</span>
+                <span class="structure-sub">Perfil e plano contratado</span>
             </div>
         </div>
         <div class="structure-fields">
@@ -164,7 +164,7 @@ export function renderConnectivityResult(data) {
             <i class="bi bi-hash"></i>
             <div>
                 <h4>Destino Consultado</h4>
-                <span class="structure-sub">Tabela Hash • O(1) médio</span>
+                <span class="structure-sub">Cobertura e operadora local</span>
             </div>
         </div>
         <div class="structure-fields">
@@ -190,17 +190,17 @@ export function renderConnectivityResult(data) {
     const routeLatency = routeFound ? `${route.total_latency} ms` : '—';
     const routeEdges = routeFound ? `${route.edges} conexão(ões)` : '—';
     const routeMetricText = routeFound
-        ? `${route.algorithm} (igraph) • ${route.path.join(' → ')}`
+        ? `Trajeto: ${route.path.join(' → ')}`
         : (!destination.available
             ? 'Sem cobertura no destino para calcular rota'
-            : `Sem caminho entre ${route?.origin || '—'} e ${destination.code} no grafo`);
+            : `Sem caminho disponível entre ${route?.origin || '—'} e ${destination.code}`);
 
     graphCard.innerHTML = `
         <div class="structure-card-header">
             <i class="bi bi-share-fill"></i>
             <div>
                 <h4>Rota de Menor Latência</h4>
-                <span class="structure-sub">Grafo Ponderado • Algoritmo de Dijkstra</span>
+                <span class="structure-sub">Menor tempo estimado entre origem e destino</span>
             </div>
         </div>
         <div class="structure-fields">

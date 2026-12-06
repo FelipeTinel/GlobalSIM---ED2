@@ -58,7 +58,7 @@ export function renderGraphOverlay(highlightPath = null) {
     const summaryEl = document.getElementById('home-graph-summary');
     if (summaryEl) {
         summaryEl.textContent = connectionsCache.length
-            ? `${connectionsCache.length} conexão(ões) ativa(s) no grafo global.`
+            ? `${connectionsCache.length} conexão(ões) ativa(s) na rede global.`
             : 'Nenhuma conexão cadastrada ainda. Adicione conexões no Painel Admin.';
     }
 
@@ -110,11 +110,11 @@ async function runGraphQuery(endpoint, mode) {
     const src = document.getElementById('graph-source')?.value?.trim().toUpperCase();
     const dst = document.getElementById('graph-target')?.value?.trim().toUpperCase();
     if (!src || !dst) {
-        renderPlaceholder('Selecione o país de origem e o país de destino para consultar o grafo.');
+        renderPlaceholder('Selecione o país de origem e o país de destino para consultar a rota.');
         return;
     }
 
-    renderPlaceholder(`Executando consulta no grafo (${mode})...`);
+    renderPlaceholder('Consultando rota na rede...');
     const res = await fetch(`${endpoint}?source=${encodeURIComponent(src)}&target=${encodeURIComponent(dst)}`);
     const data = await res.json();
 
@@ -124,27 +124,25 @@ async function runGraphQuery(endpoint, mode) {
         if (res.ok && data.connected) {
             renderGraphResult(
                 `Conexão ${src} ↔ ${dst}`,
-                'CONECTADOS (DFS)',
+                'CONECTADOS',
                 'available',
                 [
-                    ['Algoritmo', 'Busca em Profundidade (DFS)'],
                     ['Origem', src],
                     ['Destino', dst],
                     ['Status', 'Existe caminho entre os países'],
-                    ['Ordem de Visitação (DFS)', traversalStr],
+                    ['Países Visitados', traversalStr],
                 ]
             );
         } else {
             renderGraphResult(
                 `Conexão ${src} ↔ ${dst}`,
-                'SEM CONEXÃO (DFS)',
+                'SEM CONEXÃO',
                 'unavailable',
                 [
-                    ['Algoritmo', 'Busca em Profundidade (DFS)'],
                     ['Origem', src],
                     ['Destino', dst],
-                    ['Status', 'Nenhum caminho disponível no grafo'],
-                    ['Ordem de Visitação (DFS)', traversalStr],
+                    ['Status', 'Nenhum caminho disponível na rede'],
+                    ['Países Visitados', traversalStr],
                 ]
             );
         }
@@ -154,19 +152,18 @@ async function runGraphQuery(endpoint, mode) {
     if (res.ok && data.found) {
         renderGraphOverlay(data.path);
         const fields = [
-            ['Algoritmo', data.algorithm],
             ['Rota', data.path.join(' → ')],
-            ['Arestas (Saltos)', String(data.edges)],
+            ['Conexões (Saltos)', String(data.edges)],
         ];
         if (data.total_latency !== undefined) {
             fields.push(['Latência Total', `${data.total_latency} ms`]);
         }
         if (data.traversal?.length) {
-            fields.push(['Ordem de Visitação (BFS)', data.traversal.join(' → ')]);
+            fields.push(['Países Visitados', data.traversal.join(' → ')]);
         }
         renderGraphResult(
             `Rota ${src} → ${dst}`,
-            `ROTA ENCONTRADA (${data.algorithm})`,
+            'ROTA ENCONTRADA',
             'available',
             fields
         );
@@ -174,10 +171,9 @@ async function runGraphQuery(endpoint, mode) {
         renderGraphOverlay(null);
         renderGraphResult(
             `Rota ${src} → ${dst}`,
-            `SEM ROTA (${mode})`,
+            'SEM ROTA',
             'unavailable',
             [
-                ['Algoritmo', mode],
                 ['Origem', src],
                 ['Destino', dst],
                 ['Detalhe', data?.error || 'Nenhuma rota encontrada.'],
